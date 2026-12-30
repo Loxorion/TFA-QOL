@@ -3,17 +3,20 @@ package tfaassist;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.AWTEvent;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListener;
 import java.awt.event.ActionListener;
+import java.awt.event.HierarchyEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.ListCellRenderer;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import net.runelite.client.ui.PluginPanel;
 
 // RuneLite builds a fresh settings form from static annotations on each visit.
@@ -22,7 +25,17 @@ final class SettingsLanguage
 {
 	private static final Object ORIGINAL = new Object();
 	private static final Object ORIGINAL_TIP = new Object();
-	private final Timer timer = new Timer(450, event -> refresh());
+	private final AWTEventListener visibility = event ->
+	{
+		HierarchyEvent change = (HierarchyEvent) event;
+		if ((change.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+			&& change.getComponent() instanceof JComboBox
+			&& ((JComboBox<?>) change.getComponent()).getSelectedItem() instanceof UiLanguage)
+		{
+			// Finish building the form before Swing paints the new panel.
+			SwingUtilities.invokeLater(this::refresh);
+		}
+	};
 	private final ActionListener changed = event -> SwingUtilities.invokeLater(this::refresh);
 	private Component canvas;
 	private JComboBox<?> selector;
@@ -31,12 +44,13 @@ final class SettingsLanguage
 	void start(Component canvas)
 	{
 		this.canvas = canvas;
-		timer.start();
+		Toolkit.getDefaultToolkit().addAWTEventListener(visibility, AWTEvent.HIERARCHY_EVENT_MASK);
+		SwingUtilities.invokeLater(this::refresh);
 	}
 
 	void stop()
 	{
-		timer.stop();
+		Toolkit.getDefaultToolkit().removeAWTEventListener(visibility);
 		detach();
 		canvas = null;
 	}
@@ -123,7 +137,7 @@ final class SettingsLanguage
 				if (original == null) continue;
 				if (original.equals(TfaAssistConfig.CREDIT))
 				{
-					centerCredit(label);
+					installCreditButton(label);
 					continue;
 				}
 				String[] words = SettingsText.LABELS.get(original);
@@ -172,16 +186,16 @@ final class SettingsLanguage
 		}
 	}
 
-	private static void centerCredit(JLabel label)
+	private static void installCreditButton(JLabel label)
 	{
 		Container row = label.getParent();
-		label.setHorizontalAlignment(SwingConstants.CENTER);
-		label.setBorder(BorderFactory.createEmptyBorder(24, 0, 8, 0));
-		if (row.getLayout() instanceof BorderLayout && ((BorderLayout) row.getLayout()).getLayoutComponent(BorderLayout.CENTER) == null)
-		{
-			row.remove(label);
-			row.add(label, BorderLayout.CENTER);
-		}
+		JButton link = PluginCredit.create();
+		JPanel footer = new JPanel(new BorderLayout());
+		footer.setOpaque(false);
+		footer.setBorder(BorderFactory.createEmptyBorder(20, 0, 4, 0));
+		footer.add(link, BorderLayout.CENTER);
+		row.remove(label);
+		row.add(footer, BorderLayout.CENTER);
 	}
 
 	private static <T> void translateOptions(JComboBox<T> box, UiLanguage language)

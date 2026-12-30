@@ -2,7 +2,7 @@ package tfaassist;
 
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Font;
+import net.runelite.client.ui.FontManager;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.SwingConstants;
@@ -18,9 +18,9 @@ final class PluginCredit
 	{
 		JButton link = new JButton(TfaAssistConfig.CREDIT);
 		link.setHorizontalAlignment(SwingConstants.CENTER);
-		link.setFont(link.getFont().deriveFont(Font.PLAIN, 10f));
-		link.setForeground(new Color(160, 165, 172));
-		link.setBorder(BorderFactory.createEmptyBorder(24, 0, 8, 0));
+		link.setFont(FontManager.getRunescapeFont());
+		link.setForeground(Color.WHITE);
+		link.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
 		link.setContentAreaFilled(false);
 		link.setBorderPainted(false);
 		link.setOpaque(false);

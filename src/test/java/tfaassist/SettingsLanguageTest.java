@@ -1,6 +1,7 @@
 package tfaassist;
 
 import java.awt.BorderLayout;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -11,6 +12,28 @@ import static org.junit.Assert.assertTrue;
 
 public class SettingsLanguageTest
 {
+	@Test
+	public void creditHasItsOwnClickTargetAboveReset() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			JPanel row = new JPanel(new BorderLayout());
+			row.add(new JLabel(TfaAssistConfig.CREDIT), BorderLayout.WEST);
+			SettingsLanguage.apply(row, UiLanguage.ENGLISH);
+			SettingsLanguage.apply(row, UiLanguage.PORTUGUESE);
+			row.setSize(270, row.getPreferredSize().height);
+			row.doLayout();
+			JPanel footer = (JPanel) row.getComponent(0);
+			footer.doLayout();
+			JButton link = (JButton) footer.getComponent(0);
+			assertEquals(TfaAssistConfig.CREDIT, link.getText());
+			assertEquals(1, link.getActionListeners().length);
+			assertTrue(link.getToolTipText().contains(TfaAssistConfig.REPOSITORY));
+			assertEquals(link, SwingUtilities.getDeepestComponentAt(row, 135, row.getHeight() / 2));
+			assertEquals(footer, SwingUtilities.getDeepestComponentAt(row, 135, row.getHeight() - 1));
+		});
+	}
+
 	@Test
 	public void switchLanguageInPlaceAndRestoreEnglish() throws Exception
 	{
